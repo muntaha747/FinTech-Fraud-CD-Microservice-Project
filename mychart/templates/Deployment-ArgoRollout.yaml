@@ -1,0 +1,77 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: fraud
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: fraud
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  strategy:
+    blueGreen:
+      activeService: fraud-svc
+      previewService: fraud-preview-svc
+      autoPromotionEnabled: false
+  selector:
+    matchLabels:
+      app: fraud
+  template:
+    metadata:
+      labels:
+        app: fraud
+    spec:
+      serviceAccountName: fraud-serviceaccount
+      imagePullSecrets:
+        - name: ecr-secret
+      terminationGracePeriodSeconds: 30
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: disktype
+                    operator: In
+                    values:
+                      - ssd
+      initContainers:
+        - name: init-check
+          image: busybox:1.28
+          command: ['sh', '-c', "until nslookup kubernetes.default.svc.cluster.local; do echo waiting for kubernetes.default.svc.cluster.local; sleep 2; done"]
+          resources:
+            limits:
+              cpu: 400m
+              memory: 500Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+      containers:
+        - name: fraud
+          image: "{{ .Values.fraud.image.repository }}:{{ .Values.fraud.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: fraud-config
+          resources:
+            limits:
+              cpu: 400m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 5

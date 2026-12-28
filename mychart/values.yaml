@@ -1,0 +1,34 @@
+# Fraud chart default values (copied from Ledger chart, adapted).
+# Secrets are NOT stored here.
+
+nameOverride: ""
+fullnameOverride: ""
+
+kubernetesClusterDomain: cluster.local
+
+# Must match templates/serviceaccount.yaml name.
+serviceAccount:
+  create: true
+  name: fraud-serviceaccount
+
+fraudSvc:
+  type: NodePort
+  ports:
+  - nodePort: 30025
+    port: 8080
+    protocol: TCP
+    targetPort: 8080
+
+fraud:
+  replicas: 1
+  image:
+    repository: 503676493911.dkr.ecr.us-east-1.amazonaws.com/fintech-fraudservice
+    tag: fb-1-00000000
+  imagePullPolicy: IfNotPresent
+  resources:
+    limits:
+      cpu: 400m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi

@@ -1,0 +1,11 @@
+# functional environment (namespace: fraud-functional)
+fraud:
+  image:
+    repository: 503676493911.dkr.ecr.us-east-1.amazonaws.com/fintech-fraudservice
+    tag: fb-1-00000000
+fraudSvc:
+  ports:
+  - nodePort: 30025
+    port: 8080
+    protocol: TCP
+    targetPort: 8080
